@@ -1,0 +1,117 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins:
+              - "http://localhost:5173"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowedHeaders:
+              - "*"
+            exposedHeaders:
+              - Authorization
+            allowCredentials: true
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        # ── Business API routes (with JWT) ──────────────────────────────────
+        - id: auth-service
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/auth/**
+          filters:
+            - RewritePath=/api/auth/(?<segment>.*), /$\{segment}
+
+        - id: product-service
+          uri: lb://product-service
+          predicates:
+            - Path=/api/products/**
+          filters:
+            - RewritePath=/api/products/(?<segment>.*), /$\{segment}
+            - name: JwtAuthFilter
+
+        - id: order-service
+          uri: lb://order-service
+          predicates:
+            - Path=/api/orders/**
+          filters:
+            - RewritePath=/api/orders/(?<segment>.*), /$\{segment}
+            - name: JwtAuthFilter
+
+        - id: inventory-service
+          uri: lb://inventory-service
+          predicates:
+            - Path=/api/inventory/**
+          filters:
+            - RewritePath=/api/inventory/(?<segment>.*), /$\{segment}
+            - name: JwtAuthFilter
+
+        # ── OpenAPI / Swagger docs proxies (NO JWT) ─────────────────────────
+        # Browser fetches these same-origin through gateway; no JWT needed
+        - id: auth-service-docs
+          uri: lb://auth-service
+          predicates:
+            - Path=/api-docs/auth/**
+          filters:
+            - RewritePath=/api-docs/auth/(?<segment>.*), /$\{segment}
+
+        - id: product-service-docs
+          uri: lb://product-service
+          predicates:
+            - Path=/api-docs/products/**
+          filters:
+            - RewritePath=/api-docs/products/(?<segment>.*), /$\{segment}
+
+        - id: order-service-docs
+          uri: lb://order-service
+          predicates:
+            - Path=/api-docs/orders/**
+          filters:
+            - RewritePath=/api-docs/orders/(?<segment>.*), /$\{segment}
+
+        - id: inventory-service-docs
+          uri: lb://inventory-service
+          predicates:
+            - Path=/api-docs/inventory/**
+          filters:
+            - RewritePath=/api-docs/inventory/(?<segment>.*), /$\{segment}
+
+# Swagger UI aggregation: single page at http://localhost:8080/swagger-ui.html
+# listing docs from all 4 services
+springdoc:
+  swagger-ui:
+    enabled: true
+    urls:
+      - name: Auth Service
+        url: /api-docs/auth/v3/api-docs
+      - name: Product Service
+        url: /api-docs/products/v3/api-docs
+      - name: Order Service
+        url: /api-docs/orders/v3/api-docs
+      - name: Inventory Service
+        url: /api-docs/inventory/v3/api-docs
+  api-docs:
+    enabled: true
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+
+jwt:
+  secret: your-256-bit-secret-key-change-this-in-production-must-be-long-enough

@@ -1,0 +1,89 @@
+graph TB
+    subgraph client["Client Layer"]
+        UI["React UI<br/>:5173"]
+        Browser["Browser<br/>Swagger UI"]
+    end
+
+    subgraph gateway["API Gateway Layer"]
+        GW["API Gateway<br/>:8080<br/>- JWT validation<br/>- Routing<br/>- CORS"]
+    end
+
+    subgraph discovery["Service Discovery"]
+        Eureka["Eureka Server<br/>:8761"]
+    end
+
+    subgraph services["Microservices Layer"]
+        Auth["Auth Service<br/>:8081<br/>- Register/Login<br/>- JWT issue"]
+        Product["Product Service<br/>:8082<br/>- Product CRUD<br/>- Redis cache"]
+        Order["Order Service<br/>:8083<br/>- Order CRUD<br/>- Saga coordinator<br/>- WebSocket"]
+        Inventory["Inventory Service<br/>:8084<br/>- Stock management<br/>- Idempotent consumer"]
+        Invoice["Invoice Service<br/>:8085<br/>- Invoice generation"]
+        Notification["Notification Service<br/>:8086<br/>- Side-effect only"]
+    end
+
+    subgraph infrastructure["Infrastructure Layer"]
+        direction TB
+        Postgres["PostgreSQL :5432<br/>━━━━━━━━━━━━━━<br/>auth_db<br/>product_db<br/>order_db<br/>inventory_db<br/>invoice_db"]
+        Redis["Redis :6379<br/>━━━━━━━━━━━━━━<br/>Product cache<br/>Stock cache"]
+        Kafka["Kafka :9092<br/>━━━━━━━━━━━━━━<br/>order.created<br/>inventory.deducted<br/>inventory.failed<br/>invoice.generated<br/>order.events<br/>inventory.events<br/>product.events"]
+        ES["Elasticsearch :9200<br/>━━━━━━━━━━━━━━<br/>orders index<br/>inventory_stock index<br/>products index"]
+        KafkaUI["Kafka UI<br/>:8090"]
+        Zookeeper["Zookeeper<br/>:2181"]
+    end
+
+    UI -->|HTTP| GW
+    Browser -->|HTTP| GW
+    GW -->|Validate JWT| GW
+    GW -.->|Service lookup| Eureka
+
+    GW -->|Route /api/auth/**| Auth
+    GW -->|Route /api/products/**| Product
+    GW -->|Route /api/orders/**| Order
+    GW -->|Route /api/inventory/**| Inventory
+
+    Auth -.->|Register| Eureka
+    Product -.->|Register| Eureka
+    Order -.->|Register| Eureka
+    Inventory -.->|Register| Eureka
+    Invoice -.->|Register| Eureka
+    Notification -.->|Register| Eureka
+
+    Auth -->|Write/Read| Postgres
+    Product -->|Write/Read| Postgres
+    Order -->|Write/Read| Postgres
+    Inventory -->|Write/Read| Postgres
+    Invoice -->|Write/Read| Postgres
+
+    Product -->|Cache-Aside| Redis
+    Inventory -->|Read model cache| Redis
+
+    Order -->|Publish events| Kafka
+    Inventory -->|Publish events| Kafka
+    Invoice -->|Publish events| Kafka
+    Product -->|Publish events| Kafka
+
+    Inventory -->|Consume| Kafka
+    Invoice -->|Consume| Kafka
+    Notification -->|Consume| Kafka
+    Order -->|Consume saga reply| Kafka
+
+    Order -->|Projection upsert| ES
+    Inventory -->|Projection upsert| ES
+    Product -->|Projection upsert| ES
+
+    Kafka -.->|Depends on| Zookeeper
+    KafkaUI -.->|Monitor| Kafka
+
+    Order -->|WebSocket push| UI
+
+    classDef clientStyle fill:#e1f5ff,stroke:#0288d1,stroke-width:2px,color: #000000;
+    classDef gatewayStyle fill:#fff3e0,stroke:#f57c00,stroke-width:2px,color: #000000;
+    classDef serviceStyle fill:#e8f5e9,stroke:#388e3c,stroke-width:2px,color: #000000;
+    classDef infraStyle fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px,color: #000000
+    classDef discoveryStyle fill:#fff9c4,stroke:#f9a825,stroke-width:2px,color: #000000
+
+    class UI,Browser clientStyle
+    class GW gatewayStyle
+    class Auth,Product,Order,Inventory,Invoice,Notification serviceStyle
+    class Postgres,Redis,Kafka,ES,KafkaUI,Zookeeper infraStyle
+    class Eureka discoveryStyle
