@@ -8,6 +8,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 /**
  * Query side của Order CQRS.
  * Đọc từ read model (OrderReadSummary), fallback write model nếu chưa có.
@@ -46,4 +48,16 @@ public class OrderQueryService {
         order.setUpdatedAt(summary.getUpdatedAt());
         return order;
     }
+
+    public List<Order> getOrdersByCustomerId(Long customerId) {
+        var summaries = readSummaryRepository.findByCustomerIdOrderByCreatedAtDesc(customerId);
+        if (!summaries.isEmpty()) {
+            log.debug("[OrderQueryService] Read history from OrderReadSummary customerId={}", customerId);
+            return summaries.stream().map(this::mapToOrder).toList();
+        }
+
+        log.warn("[OrderQueryService] Fallback to write repository for customer history customerId={}", customerId);
+        return orderRepository.findByCustomerIdOrderByCreatedAtDesc(customerId);
+    }
+
 }

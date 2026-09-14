@@ -5,8 +5,12 @@ import com.dogoo.order.command.OrderCommandService;
 import com.dogoo.order.dto.CreateOrderRequest;
 import com.dogoo.order.entity.Order;
 import com.dogoo.order.query.OrderQueryService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping
@@ -34,5 +38,20 @@ public class OrderController {
     @GetMapping("/{id}")
     public ApiResponse<Order> getOrder(@PathVariable Long id) {
         return ApiResponse.ok(orderQueryService.getOrderById(id));
+    }
+
+    /**
+     * GET /api/orders/queries/history?customerId=1  → Query side
+     * Query string không thuộc path template; dùng @RequestParam.
+     */
+    @Operation(
+            summary = "Get order history by customer",
+            description = "Returns orders of a customer, newest first (createdAt DESC). Reads from CQRS read model and falls back to the write database."
+    )
+    @GetMapping("/queries/history")
+    public ApiResponse<List<Order>> getOrderHistory(
+            @Parameter(description = "Customer ID", example = "1", required = true)
+            @RequestParam Long customerId) {
+        return ApiResponse.ok(orderQueryService.getOrdersByCustomerId(customerId));
     }
 }
