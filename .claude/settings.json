@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pdftotext Nguyen-Dac-Duy-BE-Java-CV.pdf -)"
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+- CQRS - Command and Query Responsibility Segregation là mô hình phân chia các luồng đọc/ghi dữ liệu ra riêng biệt giúp tăng hiệu suất khả năng mở rộng, dễ bảo trì
+- SAGA pattern
+- synchronous & Asynchronous trong microservices
+	+ synchronous pull, Asynchronous push and no care 
+- Event bus: dùng để chứa msg, các msg đượ lưu trong queue nhờ RabitMq, khi cần kafka sẽ bắn các msg
+- RabitMq
+- Kafka
+- API-Gateway
+- Eureka server
+- DDD (Domain Driven Design)
+- Aggregate
+- Event Sourcing 
+- Event Driven Architecture
+- axon framework
+- circuit breaker
+- Ubiquitous Language
+- Rate limiting
+- Message Queue
+- projection
